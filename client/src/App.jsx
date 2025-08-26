@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "framer-motion"; // Dont mind the error it is a react issue
 
 const API_BASE = import.meta?.env?.VITE_API_BASE || "http://localhost:5000";
 
