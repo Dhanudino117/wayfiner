@@ -6,14 +6,27 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import mongoose from 'mongoose';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import authRoutes from './routes/auth.js';
+import tripRoutes from './routes/trips.js';
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
 const PORT = process.env.PORT || 4000;
+const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://dinotech117_db_user:PHXCoDWIp8fPmrJU@wayfiner.easedkf.mongodb.net/';
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+
+// Connect DB
+mongoose.connect(MONGO_URI)
+  .then(() => console.log('✅ MongoDB connected'))
+  .catch(err => console.error('❌ MongoDB error:', err));
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/trips', tripRoutes);
 
 // Basic input guard
 function validate(body) {
@@ -62,29 +75,28 @@ app.post('/api/plan', async (req, res) => {
 
     // Ask for clean JSON back (schema helps keep it structured)
     const prompt = `
-You are a meticulous travel planner. Create a practical, locally-optimized itinerary.
+You are an expert travel guide. Create a highly detailed, realistic itinerary for ${destination}.
 
 Constraints:
-- Destination: ${destination}
 - Dates: ${startDate} to ${endDate}
 - Travelers: ${travelers}
 - Interests: ${interests.join(', ') || 'general sightseeing'}
-- Budget: ${budgetLevel} (low/medium/high)
-- Pace: ${pace} (chill/balanced/packed)
+- Budget: ${budgetLevel}
+- Pace: ${pace}
 - Extras: ${extras || 'none'}
 
 Rules:
-- Return ONLY JSON that matches the schema.
-- Each day must include: title, summary, morning, afternoon, evening, foodSuggestions (array), tips (array).
-- Keep items geographically sensible to reduce backtracking.
-- Put approximate times and short reasons for each stop.
+1. **Realism**: Use ACTUAL names of existing restaurants, cafes, museums, and landmarks. Do NOT use generic terms like "Local Cafe" or "City Park".
+2. **Details**: Provide specific neighborhoods and brief travel instructions between stops.
+3. **Food**: Suggest explicit restaurant names known for good food, matching the budget.
+4. **Structure**: Return ONLY JSON.
+5. **Variety**: Do NOT repeat the same location, restaurant, or activity across different days. Ensure each day offers a unique experience.
 `;
 
     const generationConfig = {
-      temperature: 0.6,
-      maxOutputTokens: 2000,
+      temperature: 0.7,
+      maxOutputTokens: 4000,
       responseMimeType: 'application/json',
-      // Response schema helps Gemini output clean JSON
       responseSchema: {
         type: 'object',
         properties: {
@@ -115,8 +127,14 @@ Rules:
       },
     };
 
+    // Enable Google Search Grounding for real-time data
+    const tools = [
+      { googleSearch: {} },
+    ];
+
     const result = await model.generateContent({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      tools: tools,
       generationConfig,
     });
 
@@ -149,24 +167,73 @@ function safeParseJSON(s) {
 }
 
 function buildMockPlan({ destination, startDate, endDate, budgetLevel, pace }) {
-  const days = enumerateDates(startDate, endDate).map((d, i) => ({
-    date: d,
-    title: `Day ${i + 1} in ${destination}`,
-    summary: `Highlights of ${destination} tailored to ${budgetLevel} budget and ${pace} pace.`,
-    morning: `08:30 – City stroll and landmark visit near central ${destination}.`,
-    afternoon: `13:00 – Museum/market in a nearby district; short transfer.`,
-    evening: `18:30 – Sunset spot + riverside/old-town walk.`,
-    foodSuggestions: [
-      `Local breakfast cafe near center`,
-      `Lunch at a well-rated casual spot`,
-      `Dinner at a popular local kitchen`,
-    ],
-    tips: [
-      'Buy transit pass/card to save time',
-      'Prebook tickets for major attractions',
-      'Carry cash card/UPI backup',
-    ],
-  }));
+  const isJapan = destination.toLowerCase().includes('tokyo') || destination.toLowerCase().includes('japan');
+  
+  const days = enumerateDates(startDate, endDate).map((d, i) => {
+    // Simple rotation of activities for mock data variety
+    const dayMod = i % 3;
+    
+    let morning, afternoon, evening, food;
+    
+    if (dayMod === 0) {
+      // Day 1 type activities (Landmarks)
+      morning = isJapan 
+        ? "09:00 – Visit Senso-ji Temple in Asakusa. Walk through Nakamise Shopping Street for traditional snacks."
+        : "09:00 – Start with a visit to the city's most iconic central landmark and surrounding plaza.";
+      afternoon = isJapan 
+        ? "13:00 – Head to Ueno Park for the National Museum and a relaxing walk by the pond."
+        : "13:00 – Explore the main museum district followed by a walk through the historic quarter.";
+      evening = isJapan 
+        ? "18:00 – Dinner in Asakusa followed by a view of the Skytree from Sumida Park."
+        : "18:00 – Sunset views from the city observatory, followed by dinner at a lively local bistro.";
+      food = isJapan 
+        ? ["Ichiran Ramen (Classic Tonkotsu)", "Asakusa Menchi (Street Food)", "Musashi (Sushi)"]
+        : ["The Local Kitchen (Traditional)", "City Grill (Modern Fusion)", "Street Food Market (Snacks)"];
+    } else if (dayMod === 1) {
+      // Day 2 type activities (Culture/Shopping)
+      morning = isJapan 
+        ? "10:00 – Explore Meiji Shrine in Harajuku, a peaceful forest in the city center."
+        : "10:00 – Visit the botanical gardens or main city park for a morning walk.";
+      afternoon = isJapan 
+        ? "14:00 – Walk down Takeshita Street for quirky fashion, then Omotesando for luxury architecture."
+        : "14:00 – Shopping in the design district or visiting local artisan workshops.";
+      evening = isJapan 
+        ? "19:00 – Shibuya Crossing chaos and nightlife. Visit the Hachiko statue."
+        : "19:00 – Evening performance at the theater or a live music venue detour.";
+      food = isJapan 
+        ? ["Harajuku Gyoza Lou (Dumplings)", "Maisen Tonkatsu (Pork Cutlet)", "Afuri Ramen (Yuzu Ramen)"]
+        : ["Bistro Corner (French inspired)", "The Green Table (Vegetarian)", "Night Market Stalls"];
+    } else {
+      // Day 3 type activities (Modern/Tech or Nature)
+      morning = isJapan 
+        ? "09:30 – Visit TeamLab Planets in Toyosu for an immersive digital art experience."
+        : "09:30 – Take a ferry to a nearby island or visit a waterfront district.";
+      afternoon = isJapan 
+        ? "13:00 – Explore Odaiba's futuristic architecture and see the Unicorn Gundam statue."
+        : "13:00 – Rent bikes and ride along the river path or coast.";
+      evening = isJapan 
+        ? "18:00 – Relax at Oedo Onsen Monogatari (hot springs theme park) before heading back."
+        : "18:00 – Rooftop dinner with panoramic views of the skyline.";
+      food = isJapan 
+        ? ["Tsukiji Outer Market (Seafood)", "Gonpachi (Izakaya from Kill Bill)", "Kua Aina (Burgers)"]
+        : ["Sea Salt (Seafood)", "Sky Lounge (Cocktails & Bites)", "Pasta Fresca (Italian)"];
+    }
+
+    return {
+      date: d,
+      title: `Day ${i + 1}: ${isJapan ? 'Tokyo Adventure' : 'Exploring ' + destination}`,
+      summary: `Day ${i + 1} of your trip, focusing on ${dayMod === 0 ? 'landmarks' : dayMod === 1 ? 'culture' : 'leisure'}.`,
+      morning,
+      afternoon,
+      evening,
+      foodSuggestions: food,
+      tips: [
+        "Wear comfortable walking shoes today.",
+        "Check opening times for specific venues.",
+        "Keep your camera ready!"
+      ],
+    };
+  });
 
   return {
     destination,

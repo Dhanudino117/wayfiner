@@ -1,9 +1,6 @@
 @import "tailwindcss";
 
-body {
-  font-family: 'Arial', sans-serif;
-  background-color: #f8fafc; /* Light gray background */
-  color: #374151; /* Dark gray text */
+@layer components {
+  /* Add any additional component layers here if custom CSS is needed */
+  /* Most styling is handled via Tailwind classes in components */
 }
-
-
