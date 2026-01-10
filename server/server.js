@@ -12,10 +12,13 @@ import authRoutes from './routes/auth.js';
 import tripRoutes from './routes/trips.js';
 
 const app = express();
-app.use(cors());
+app.use(cors({
+  origin: ["http://localhost:5173", "https://way-finer.vercel.app"],  
+  credentials: true,
+}));
 app.use(express.json());
 
-const PORT = process.env.PORT || 4000;
+const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://dinotech117_db_user:PHXCoDWIp8fPmrJU@wayfiner.easedkf.mongodb.net/';
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
@@ -51,7 +54,9 @@ app.get('/', (_req, res) => {
 // Plan endpoint
 app.post('/api/plan', async (req, res) => {
   const errors = validate(req.body || {});
-  if (errors.length) return res.status(400).json({ ok: false, errors });
+  if (errors.length) {
+    return res.status(400).json({ ok: false, errors });
+  }
 
   const {
     destination,
@@ -59,25 +64,30 @@ app.post('/api/plan', async (req, res) => {
     endDate,
     travelers = 1,
     interests = [],
-    budgetLevel = 'medium', // low | medium | high
-    pace = 'balanced',      // chill | balanced | packed
+    budgetLevel = 'medium',
+    pace = 'balanced',
     extras = '',
   } = req.body;
 
-  // If no key, return a friendly mock so you can test UI fast.
+  // 🔒 Hard stop if API key is missing
   if (!process.env.GEMINI_API_KEY) {
-    const mock = buildMockPlan({ destination, startDate, endDate, travelers, interests, budgetLevel, pace });
-    return res.json({ ok: true, source: 'mock', ...mock });
+    return res.status(500).json({
+      ok: false,
+      message: 'AI service unavailable. GEMINI_API_KEY not configured.',
+    });
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-3-flash-preview' });
+    const model = genAI.getGenerativeModel({
+      model: 'gemini-3-flash-preview',
+    });
 
-    // Ask for clean JSON back (schema helps keep it structured)
     const prompt = `
-You are an expert travel guide. Create a highly detailed, realistic itinerary for ${destination}.
+You are an expert travel planner.
 
-Constraints:
+Create a REALISTIC, UP-TO-DATE travel itinerary for ${destination}.
+
+Trip details:
 - Dates: ${startDate} to ${endDate}
 - Travelers: ${travelers}
 - Interests: ${interests.join(', ') || 'general sightseeing'}
@@ -85,16 +95,17 @@ Constraints:
 - Pace: ${pace}
 - Extras: ${extras || 'none'}
 
-Rules:
-1. **Realism**: Use ACTUAL names of existing restaurants, cafes, museums, and landmarks. Do NOT use generic terms like "Local Cafe" or "City Park".
-2. **Details**: Provide specific neighborhoods and brief travel instructions between stops.
-3. **Food**: Suggest explicit restaurant names known for good food, matching the budget.
-4. **Structure**: Return ONLY JSON.
-5. **Variety**: Do NOT repeat the same location, restaurant, or activity across different days. Ensure each day offers a unique experience.
+STRICT RULES:
+1. Use ONLY real, currently existing places.
+2. Use Google Search to verify restaurants, attractions, and landmarks.
+3. DO NOT invent names.
+4. DO NOT repeat any place across days.
+5. Include neighborhoods and logical travel flow.
+6. Return ONLY valid JSON.
 `;
 
     const generationConfig = {
-      temperature: 0.7,
+      temperature: 0.6,
       maxOutputTokens: 4000,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -114,46 +125,96 @@ Rules:
                 morning: { type: 'string' },
                 afternoon: { type: 'string' },
                 evening: { type: 'string' },
-                foodSuggestions: { type: 'array', items: { type: 'string' } },
-                tips: { type: 'array', items: { type: 'string' } },
+                foodSuggestions: {
+                  type: 'array',
+                  items: { type: 'string' },
+                },
+                tips: {
+                  type: 'array',
+                  items: { type: 'string' },
+                },
               },
-              required: ['date', 'title', 'summary', 'morning', 'afternoon', 'evening', 'foodSuggestions', 'tips'],
+              required: [
+                'date',
+                'title',
+                'summary',
+                'morning',
+                'afternoon',
+                'evening',
+                'foodSuggestions',
+                'tips',
+              ],
             },
           },
           budgetLevel: { type: 'string' },
           pace: { type: 'string' },
         },
-        required: ['destination', 'startDate', 'endDate', 'days', 'budgetLevel', 'pace'],
+        required: [
+          'destination',
+          'startDate',
+          'endDate',
+          'days',
+          'budgetLevel',
+          'pace',
+        ],
       },
     };
 
-    // Enable Google Search Grounding for real-time data
-    const tools = [
-      { googleSearch: {} },
-    ];
+    // Try with Google Search grounding first
+    const tools = [{ googleSearch: {} }];
 
-    const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      tools: tools,
-      generationConfig,
-    });
+    let result;
+    let data;
+    
+    try {
+      result = await model.generateContent({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        tools,
+        generationConfig,
+      });
 
-    // SDK v1 returns .response.text() (string). Parse safely.
-    const text = result?.response?.text?.() || '{}';
-    const data = safeParseJSON(text);
+      const text = result?.response?.text?.();
+      if (text) {
+        data = JSON.parse(text);
+      }
+    } catch (searchErr) {
+      console.warn('Google Search grounding failed, trying without:', searchErr.message);
+      
+      // Fallback: try without Google Search
+      try {
+        result = await model.generateContent({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig,
+        });
 
-    if (!data || !Array.isArray(data.days)) {
-      // If model returns something unexpected, fall back to mock
-      const mock = buildMockPlan({ destination, startDate, endDate, travelers, interests, budgetLevel, pace });
-      return res.json({ ok: true, source: 'fallback-mock', ...mock });
+        const text = result?.response?.text?.();
+        if (text) {
+          data = JSON.parse(text);
+        }
+      } catch (fallbackErr) {
+        console.error('Both AI attempts failed:', fallbackErr);
+        throw fallbackErr;
+      }
     }
 
-    return res.json({ ok: true, source: 'gemini', ...data });
+    // Validate the response
+    if (!data || !Array.isArray(data.days) || data.days.length === 0) {
+      console.warn('Invalid AI response structure, using mock data');
+      const mock = buildMockPlan({ destination, startDate, endDate, travelers, interests, budgetLevel, pace });
+      return res.json({ ok: true, source: 'mock-fallback', ...mock });
+    }
+
+    return res.json({
+      ok: true,
+      source: 'gemini',
+      ...data,
+    });
   } catch (err) {
-    console.error('AI error:', err?.message || err);
-    // graceful fallback
+    console.error('AI generation failed completely:', err);
+
+    // Final fallback to mock data
     const mock = buildMockPlan({ destination, startDate, endDate, travelers, interests, budgetLevel, pace });
-    return res.json({ ok: true, source: 'error-mock', ...mock });
+    return res.json({ ok: true, source: 'error-fallback', ...mock });
   }
 });
 

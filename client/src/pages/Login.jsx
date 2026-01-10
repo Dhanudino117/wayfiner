@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import axios from 'axios';
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -20,19 +20,22 @@ export default function Login() {
     setError('');
 
     try {
-      const res = await fetch(`${API_BASE}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      
-      if (!res.ok) throw new Error(data.error || 'Login failed');
+      const res = await axios.post(
+        `http://localhost:5000/api/auth/login`,
+        { email, password },{withCredentials: true}
+      );
 
-      login(data.token, data.user);
+      // axios auto-parses JSON
+      login(res.data.token, res.data.user);
       navigate('/');
     } catch (err) {
-      setError(err.message);
+      const message =
+        err.response?.data?.error ||
+        err.response?.data?.message ||
+        err.message ||
+        'Login failed';
+
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -53,19 +56,19 @@ export default function Login() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input 
-            label="Email" 
-            type="email" 
-            value={email} 
-            onChange={(e) => setEmail(e.target.value)} 
-            required 
+          <Input
+            label="Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
           />
-          <Input 
-            label="Password" 
-            type="password" 
-            value={password} 
-            onChange={(e) => setPassword(e.target.value)} 
-            required 
+          <Input
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
           />
           <Button type="submit" className="w-full" isLoading={loading}>
             Sign In
@@ -73,7 +76,13 @@ export default function Login() {
         </form>
 
         <p className="mt-4 text-center text-sm text-slate-500">
-          Don't have an account? <Link to="/register" className="text-blue-600 font-medium hover:underline">Sign up</Link>
+          Don't have an account?{' '}
+          <Link
+            to="/register"
+            className="text-blue-600 font-medium hover:underline"
+          >
+            Sign up
+          </Link>
         </p>
       </div>
     </div>

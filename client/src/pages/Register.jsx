@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
+import axios from 'axios';
 import Input from '../components/ui/Input';
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000";
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -21,19 +22,21 @@ export default function Register() {
     setError('');
 
     try {
-      const res = await fetch(`${API_BASE}/api/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+      const res = await axios.post(`${API_BASE}/api/auth/register`, {
+        name,
+        email,
+        password
+      }, {
+        withCredentials: true
       });
-      const data = await res.json();
       
-      if (!res.ok) throw new Error(data.error || 'Registration failed');
+      const data = res.data;
 
       login(data.token, data.user);
       navigate('/');
     } catch (err) {
-      setError(err.message);
+      const message = err.response?.data?.error || err.message || 'Registration failed';
+      setError(message);
     } finally {
       setLoading(false);
     }

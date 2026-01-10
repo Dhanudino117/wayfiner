@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Loader2, Calendar, MapPin, ArrowRight } from 'lucide-react';
 import Button from '../components/ui/Button';
+import axios from 'axios';
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -18,16 +19,15 @@ export default function Dashboard() {
 
   const fetchTrips = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/trips`, {
+      const token = localStorage.getItem('token');
+      const res = await axios.get(`${API_BASE}/api/trips`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       });
-      if (!res.ok) throw new Error('Failed to fetch trips');
-      const data = await res.json();
-      setTrips(data);
+      setTrips(res.data);
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.error || err.message || 'Failed to fetch trips');
     } finally {
       setLoading(false);
     }
@@ -42,7 +42,7 @@ export default function Dashboard() {
           <h1 className="text-3xl font-bold text-slate-900">Your Trips</h1>
           <p className="text-slate-500">Manage and view your saved itineraries</p>
         </div>
-        <Link to="/">
+        <Link to="/home">
            <Button>+ New Trip</Button>
         </Link>
       </div>
@@ -56,7 +56,7 @@ export default function Dashboard() {
           </div>
           <h3 className="text-xl font-semibold text-slate-800 mb-2">No trips yet</h3>
           <p className="text-slate-500 mb-6 max-w-sm mx-auto">Start exploring the world by creating your first AI-generated itinerary.</p>
-          <Link to="/">
+          <Link to="/home">
             <Button>Plan a Trip</Button>
           </Link>
         </div>
