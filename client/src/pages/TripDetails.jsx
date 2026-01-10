@@ -3,8 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 import ItineraryView from '../components/ItineraryView';
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000" ||"https://wayfinerbackend.vercel.app";
+import { API_BASE } from '../config';
 
 export default function TripDetails() {
   const { id } = useParams();
