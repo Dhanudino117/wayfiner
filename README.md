@@ -1,4 +1,4 @@
-# 🌍 Wayfiner – Real-Time AI Trip Planner (Backend)
+# 🌍 Wayfiner – Real-Time AI Trip Planner
 
 Wayfiner is a **real-time AI-powered trip planning backend** that generates **realistic, day-wise travel itineraries** using **live data from Google APIs and event platforms**, combined with **Gemini AI for intelligent planning and structuring**.
 
