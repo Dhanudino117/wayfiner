@@ -8,10 +8,13 @@ import mongoose from 'mongoose';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import authRoutes from './routes/auth.js';
 import tripRoutes from './routes/trips.js';
-// the origin is the client url
+// the origin is the client url\
+
+const VITE_API = process.env.VITE_API_FRONTEND;
+
 const app = express();
 app.use(cors({
-  origin: ["http://localhost:5173", "https://wayfiner.vercel.app", "https://wayfinerbackend.vercel.app"],  
+  origin: VITE_API,  
   credentials: true,
 }));
 app.use(express.json());
