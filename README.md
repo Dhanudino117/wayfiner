@@ -1,4 +1,4 @@
-# 🌍 Wayfiner – Real-Time AI Trip Planner
+# Wayfiner – Real-Time AI Trip Planner
 
 Wayfiner is a **real-time AI-powered trip planning backend** that generates **realistic, day-wise travel itineraries** using **live data from Google APIs and event platforms**, combined with **Gemini AI for intelligent planning and structuring**.
 
@@ -6,7 +6,7 @@ Unlike traditional AI trip planners that hallucinate locations, Wayfiner strictl
 
 ---
 
-## 📌 Overview
+## Overview
 
 Planning trips is time-consuming and often unreliable due to:
 - Fake or outdated recommendations
@@ -18,13 +18,13 @@ Planning trips is time-consuming and often unreliable due to:
 
 ---
 
-## 🎯 Problem Statement
+## Problem Statement
 
 > Travelers struggle to plan efficient trips because data about attractions, food, and events is scattered across platforms and often outdated. Existing AI planners generate unrealistic or fictional itineraries, reducing trust and usability.
 
 ---
 
-## ✅ Solution Approach
+## Solution Approach
 
 Wayfiner follows a **data-first, AI-second** architecture:
 
@@ -34,17 +34,11 @@ Wayfiner follows a **data-first, AI-second** architecture:
 4. Gemini AI **organizes the real data** into a structured itinerary
 5. A clean, frontend-ready JSON itinerary is returned
 
-> 🚫 AI is **not allowed to invent data**  
-> ✅ AI is used only for reasoning and structuring
+> AI is **not allowed to invent data**  
+> AI is used only for reasoning and structuring
 
 ---
-
-## 🧠 System Architecture
-
-
----
-
-## 🚀 Key Features
+## Key Features
 
 - ✅ Real tourist attractions and landmarks
 - ✅ Real restaurants and food places
@@ -56,7 +50,7 @@ Wayfiner follows a **data-first, AI-second** architecture:
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Backend
 - **Node.js** – Runtime environment
@@ -74,7 +68,8 @@ Wayfiner follows a **data-first, AI-second** architecture:
 - cors – Cross-origin support
 - node-fetch – API requests
 
----
+## Deployment Link : https://wayfiner.vercel.app
+
 
 
 
