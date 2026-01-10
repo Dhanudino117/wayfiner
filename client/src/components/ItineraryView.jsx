@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import jsPDF from "jspdf";
 
 export default function ItineraryView({ plan, onSave, isSaving }) {
   const downloadJSON = () => {
@@ -14,6 +15,144 @@ export default function ItineraryView({ plan, onSave, isSaving }) {
     URL.revokeObjectURL(url);
   };
 
+  const downloadPDF = () => {
+  if (!plan) return;
+
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const pageWidth = doc.internal.pageSize.width;
+  let y = 20;
+
+  // ===== COLORS =====
+  const primary = [33, 37, 41];      // Dark gray
+  const secondary = [90, 99, 110];   // Muted gray
+  const accent = [30, 64, 175];      // Professional blue
+  const soft = [120, 120, 120];
+
+  // ===== TITLE =====
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(24);
+  doc.setTextColor(...primary);
+  doc.text(plan.destination, pageWidth / 2, y, { align: "center" });
+
+  y += 8;
+
+  // ===== SUBTITLE / META =====
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  doc.setTextColor(...secondary);
+  doc.text(
+    `${plan.startDate} – ${plan.endDate}  |  ${plan.budgetLevel} Budget  |  ${plan.pace} Pace`,
+    pageWidth / 2,
+    y,
+    { align: "center" }
+  );
+
+  y += 12;
+
+  // Divider
+  doc.setDrawColor(220, 220, 220);
+  doc.line(14, y, pageWidth - 14, y);
+  y += 10;
+
+  // ===== ITINERARY =====
+  plan.days?.forEach((day, index) => {
+    if (y > 260) {
+      doc.addPage();
+      y = 20;
+    }
+
+    // Day Header
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.setTextColor(...accent);
+    doc.text(`Day ${index + 1}`, 14, y);
+
+    doc.setFontSize(10);
+    doc.setTextColor(...soft);
+    doc.text(day.date, pageWidth - 14, y, { align: "right" });
+
+    y += 6;
+
+    // Day Title
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(...primary);
+    const titleLines = doc.splitTextToSize(day.title, 180);
+    doc.text(titleLines, 14, y);
+    y += titleLines.length * 6 + 4;
+
+    // Activities block
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(...secondary);
+
+    const renderSection = (label, content) => {
+      if (!content) return;
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...primary);
+      doc.text(label, 14, y);
+      y += 4;
+
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...secondary);
+      const lines = doc.splitTextToSize(content, 175);
+      doc.text(lines, 18, y);
+      y += lines.length * 5 + 3;
+    };
+
+    renderSection("Morning", day.morning);
+    renderSection("Afternoon", day.afternoon);
+    renderSection("Evening", day.evening);
+
+    // Food Suggestions
+    if (day.foodSuggestions?.length) {
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...accent);
+      doc.text("Food & Dining", 14, y);
+      y += 4;
+
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...secondary);
+      day.foodSuggestions.forEach(food => {
+        const foodLines = doc.splitTextToSize(`• ${food}`, 170);
+        doc.text(foodLines, 18, y);
+        y += foodLines.length * 5;
+      });
+      y += 4;
+    }
+
+    // Tips
+    if (day.tips?.length) {
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...accent);
+      doc.text("Pro Tips", 14, y);
+      y += 4;
+
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...secondary);
+      day.tips.forEach(tip => {
+        const tipLines = doc.splitTextToSize(`• ${tip}`, 170);
+        doc.text(tipLines, 18, y);
+        y += tipLines.length * 5;
+      });
+      y += 4;
+    }
+
+    // Section divider
+    doc.setDrawColor(230, 230, 230);
+    doc.line(14, y, pageWidth - 14, y);
+    y += 10;
+  });
+
+  doc.save(`Trip_to_${plan.destination.replace(/\s+/g, "_")}.pdf`);
+};
+
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
@@ -26,7 +165,7 @@ export default function ItineraryView({ plan, onSave, isSaving }) {
           </p>
         </div>
         
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {onSave && (
             <button
               onClick={onSave}
@@ -37,11 +176,12 @@ export default function ItineraryView({ plan, onSave, isSaving }) {
             </button>
           )}
           <button
-            onClick={downloadJSON}
-            className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium transition-colors"
+            onClick={downloadPDF}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition-colors"
           >
-            Download JSON
+            Download PDF
           </button>
+
         </div>
       </div>
 
