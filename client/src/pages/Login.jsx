@@ -5,6 +5,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import axios from 'axios';
 
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000" || "https://wayfinerbackend.vercel.app";
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -21,7 +22,7 @@ export default function Login() {
 
     try {
       const res = await axios.post(
-        `http://localhost:5000/api/auth/login`,
+        `${API_BASE}/api/auth/login`,
         { email, password },{withCredentials: true}
       );
 

@@ -5,7 +5,7 @@ import Button from '../components/ui/Button';
 import axios from 'axios';
 import Input from '../components/ui/Input';
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000" || "https://wayfinerbackend.vercel.app";
 
 export default function Register() {
   const [name, setName] = useState('');

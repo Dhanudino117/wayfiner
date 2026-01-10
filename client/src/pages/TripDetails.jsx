@@ -4,7 +4,7 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 import ItineraryView from '../components/ItineraryView';
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000" ||"https://wayfinerbackend.vercel.app";
 
 export default function TripDetails() {
   const { id } = useParams();
@@ -16,7 +16,7 @@ export default function TripDetails() {
     const fetchTrip = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await axios.get(`http://localhost:5000/api/trips/${id}`, {
+        const res = await axios.get(`${API_BASE}/api/trips/${id}`, {
           headers: {
             'Authorization': `Bearer ${token}`
           }

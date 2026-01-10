@@ -8,7 +8,7 @@ import ItineraryView from "../components/ItineraryView";
 import { Sparkles, Calendar, MapPin, DollarSign, Activity } from "lucide-react";
 import axios from "axios";
 
-const API_BASE = import.meta.env.VITE_API_BASE;
+const API_BASE = import.meta.env.VITE_API_BASE ||"https://wayfinerbackend.vercel.app";
 
 export default function Home() {
   const { user } = useAuth();
@@ -61,7 +61,7 @@ export default function Home() {
 
     try {
       const res = await axios.post(
-        `http://localhost:5000/api/plan`,
+        `${API_BASE}/api/plan`,
         form,
         { withCredentials: true }
       );
