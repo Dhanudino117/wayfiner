@@ -1,11 +1,11 @@
+
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import axios from 'axios';
 import Input from '../components/ui/Input';
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000" || "https://wayfinerbackend.vercel.app";
+import { API_BASE } from '../config';
 
 export default function Register() {
   const [name, setName] = useState('');

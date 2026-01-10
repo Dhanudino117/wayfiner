@@ -4,8 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import axios from 'axios';
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000" || "https://wayfinerbackend.vercel.app";
+import { API_BASE } from '../config';
 
 export default function Login() {
   const [email, setEmail] = useState('');
