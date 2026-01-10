@@ -1,7 +1,5 @@
 // server.js
-// Minimal AI Trip Planner backend using Google Gemini
-// Run: npm i express cors dotenv @google/generative-ai
-// Env: GEMINI_API_KEY=your_key_here
+
 
 import 'dotenv/config';
 import express from 'express';
