@@ -11,7 +11,7 @@ import tripRoutes from './routes/trips.js';
 
 const app = express();
 app.use(cors({
-  origin: ["http://localhost:5173", "https://wayfiner.vercel.app"],  
+  origin: ["http://localhost:5173", "https://wayfiner.vercel.app", "https://wayfinerbackend.vercel.app"],  
   credentials: true,
 }));
 app.use(express.json());
