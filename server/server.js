@@ -5,17 +5,20 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import authRoutes from './routes/auth.js';
 import tripRoutes from './routes/trips.js';
-// the origin is the client url\
-
-const VITE_API = process.env.VITE_API_FRONTEND;
+import { GoogleGenerativeAI } from '@google/generative-ai';
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://wayfiner.vercel.app",
+  process.env.VITE_API_FRONTEND
+].filter(Boolean);
 
 const app = express();
 app.use(
   cors({
-    origin: VITE_API || 'https://wayfiner.vercel.app',
+    origin: allowedOrigins,
+    credentials: true,
      methods: ['GET', 'POST', 'PUT', 'DELETE'], 
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
