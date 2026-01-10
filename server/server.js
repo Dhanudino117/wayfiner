@@ -13,10 +13,13 @@ import tripRoutes from './routes/trips.js';
 const VITE_API = process.env.VITE_API_FRONTEND;
 
 const app = express();
-app.use(cors({
-  origin: VITE_API,  
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: VITE_API || 'https://wayfiner.vercel.app',
+     methods: ['GET', 'POST', 'PUT', 'DELETE'], 
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
 app.use(express.json());
 
 const PORT = process.env.PORT || 5000;
